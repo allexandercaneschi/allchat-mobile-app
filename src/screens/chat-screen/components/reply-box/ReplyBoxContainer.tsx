@@ -54,7 +54,6 @@ import { Locked, Unlock } from './MessageTextInput';
 import { selectUserId, selectUserName, selectUserThumbnail } from '@/store/auth/authSelectors';
 import { selectConversationById } from '@/store/conversation/conversationSelectors';
 import { selectInboxById } from '@/store/inbox/inboxSelectors';
-import { conversationActions } from '@/store/conversation/conversationActions';
 
 import { AddCommandButton } from './buttons/AddCommandButton';
 import { SendMessageButton } from './buttons/SendMessageButton';
@@ -65,6 +64,8 @@ import { CannedResponses } from './CannedResponses';
 import { AttachedMedia } from '../message-components/AttachedMedia';
 import { CommandOptionsMenu } from '../message-components/CommandOptionsMenu';
 import { AttachmentFile, SendMessagePayload } from '@/store/conversation/conversationTypes';
+import { sendMessagesInOrder } from '@/store/conversation/sendMessagesInOrder';
+import { buildReplyMessages } from '@/utils/replyMessages';
 import { TypingIndicator } from './TypingIndicator';
 import { getTypingUsersText } from '@/utils';
 import { selectTypingUsersByConversationId } from '@/store/conversation/conversationTypingSlice';
@@ -378,7 +379,7 @@ const BottomSheetContent = () => {
     return messagePayload;
   };
 
-  const getMessagePayload = (message: string, audioFile: AttachmentFile | null) => {
+  const getMessagePayload = (message: string) => {
     let updatedMessage = message;
     if (isPrivate) {
       const regex = /@\[([\w\s]+)\]\((\d+)\)/g;
@@ -388,7 +389,7 @@ const BottomSheetContent = () => {
       );
     }
 
-    let messagePayload = {
+    let messagePayload: SendMessagePayload = {
       conversationId,
       message: updatedMessage,
       private: isPrivate,
@@ -397,32 +398,10 @@ const BottomSheetContent = () => {
         thumbnail: userThumbnail ?? '',
         name: userName ?? '',
       },
-      files: [],
-    } as SendMessagePayload;
+    };
 
     messagePayload = setReplyToInPayload(messagePayload);
 
-    if (audioFile) {
-      messagePayload.file = audioFile;
-    }
-
-    if (attachedFiles && attachedFiles.length) {
-      // messagePayload.files = [];
-      // TODO: Implement this
-      // attachedFiles.forEach(attachment => {
-      //   if (globalConfig.directUploadsEnabled) {
-      //     messagePayload.files.push(attachment.blobSignedId);
-      //   } else {
-      //     messagePayload.files.push(attachment.resource.file);
-      //   }
-      // });
-      // TODO: Add support for multiple files later
-      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-      // @ts-expect-error
-      messagePayload.file = attachedFiles[0];
-    }
-
-    // TODO: Implement this
     if (ccEmails && !isPrivate) {
       messagePayload.ccEmails = ccEmails;
     }
@@ -448,11 +427,6 @@ const BottomSheetContent = () => {
       (textInputRef.current as TextInput).clear();
     }
 
-    // const isOnWhatsApp =
-    //   isATwilioWhatsAppChannel(inbox) ||
-    //   isAWhatsAppCloudChannel(inbox) ||
-    //   is360DialogWhatsAppChannel(inbox?.channelType);
-
     const undefinedVariables = getAllUndefinedVariablesInMessage({
       message: messageContent,
       variables: messageVariables,
@@ -464,19 +438,14 @@ const BottomSheetContent = () => {
       const undefinedVariablesMessage = `You have ${undefinedVariablesCount} undefined variable(s) in your message: ${undefinedVariablesText}. Please check and try again with valid variables.`;
       Alert.alert(undefinedVariablesMessage);
     } else {
-      const messagePayload = getMessagePayload(messageContent, audioFile);
-      sendMessage(messagePayload);
+      // The voice message goes last: the text is the caption of the first file.
+      const files = [...(attachedFiles as AttachmentFile[]), ...(audioFile ? [audioFile] : [])];
+      sendMessages(buildReplyMessages(getMessagePayload(messageContent), files, inbox));
     }
-    // TODO: Implement this once we have add the support for multiple attachments
-    // https://github.com/chatwoot/chatwoot/pull/6125
-    // https://github.com/chatwoot/chatwoot/pull/6428
-    // if (isOnWhatsApp && !isPrivate) {
-    // sendMessageAsMultipleMessages(messageContent);
-    // }
   };
 
-  const sendMessage = (messagePayload: SendMessagePayload) => {
-    dispatch(conversationActions.sendMessage(messagePayload));
+  const sendMessages = (messagePayloads: SendMessagePayload[]) => {
+    dispatch(sendMessagesInOrder(messagePayloads));
     dispatch(resetSentMessage());
     dispatch(setMessageContent(''));
     dispatch(clearEmailRecipients());

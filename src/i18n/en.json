@@ -1,4 +1,27 @@
 {
+  "SHARE_TARGET": {
+    "TITLE": "Share to ALLChat",
+    "PREPARING": "Preparing what you shared…",
+    "FAILED": "Could not receive the shared content. Try sharing it again.",
+    "TEAM": "Team chat",
+    "CUSTOMERS": "Customers",
+    "SEARCH": "Search conversation",
+    "NOTHING_FOUND": "No conversation found.",
+    "CUSTOMERS_FAILED": "Could not load the conversations.",
+    "RETRY": "Try again",
+    "MORE_FILES": "More files: {{total}}",
+    "UNREADABLE": "Files that could not be read: {{total}}",
+    "REVIEW_HINT": "Nothing is sent yet: pick the conversation, review and tap send."
+  },
+  "ATTACHMENT_PICKER": {
+    "PERMISSION_TITLE": "Permission needed",
+    "CAMERA_BLOCKED": "Camera access is blocked. Allow it in the device settings to take photos in the app.",
+    "MICROPHONE_BLOCKED": "Microphone access is blocked. Allow it in the device settings to record audio.",
+    "GALLERY_BLOCKED": "Photo access is blocked. Allow it in the device settings.",
+    "OPEN_SETTINGS": "Open settings",
+    "CANCEL": "Cancel",
+    "FAILED": "Could not get the file. Try again."
+  },
   "COMMON": {
     "ERROR": "Error",
     "ERROR_TITLE": "Unexpected error occurred",
@@ -148,7 +171,8 @@
       "SEND": "Send"
     },
     "ASSIGN": "Assign conversation",
-    "FILE_SIZE_LIMIT": "File exceeds the 5MB attachment limit",
+    "FILE_SIZE_LIMIT": "File exceeds the {{size}} MB attachment limit",
+    "TOO_MANY_ATTACHMENTS": "Each reply takes up to {{total}} files.",
     "SHARE": "Share conversation",
     "TEAM": "Team",
     "PRIVATE_NOTE_SHORT": "Private note",
@@ -634,6 +658,31 @@
     }
   },
   "INTERNAL_CHAT": {
+    "ATTACHMENTS": {
+      "ADD": "Attach",
+      "CAMERA": "Camera",
+      "GALLERY": "Gallery",
+      "FILE": "File",
+      "RECORD": "Record audio",
+      "RECORDING": "Recording…",
+      "DISCARD_AUDIO": "Discard audio",
+      "RECORD_FAILED": "Could not record the audio.",
+      "SELECTED": "Attachments: {{total}}",
+      "REMOVE": "Remove {{name}}",
+      "CAPTION_PLACEHOLDER": "Add a caption",
+      "TOO_MANY": "Each message takes up to {{total}} files.",
+      "TOO_LARGE": "Too large to send from the app (2 GB maximum): {{names}}. Send it from the web.",
+      "SENDING": "Sending {{percent}}%",
+      "CANCEL": "Cancel",
+      "PHOTO": "Photo",
+      "VIDEO": "Video",
+      "AUDIO": "Audio",
+      "AUDIO_RETRY": "Audio unavailable. Tap to try again.",
+      "FILES": "{{total}} files",
+      "DOWNLOADING": "Downloading to the Downloads folder…",
+      "SAVED": "File saved to the Downloads folder.",
+      "OPEN_FAILED": "Could not open the file. Press and hold it to download."
+    },
     "TITLE": "Team chat",
     "SEARCH_PLACEHOLDER": "Search chats and messages",
     "EMPTY_LIST": "No conversations yet",

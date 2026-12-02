@@ -12,6 +12,7 @@ import {
   formatMessageTime,
   getHelpRequestStatus,
 } from '../utils';
+import { AttachmentList } from './AttachmentList';
 
 type MessageBubbleProps = {
   message: InternalChatMessage;
@@ -164,14 +165,17 @@ export const MessageBubble = React.memo((props: MessageBubbleProps) => {
             {i18n.t('INTERNAL_CHAT.CONVERSATION.URGENT').toUpperCase()}
           </Text>
         )}
-        <Text
-          selectable
-          style={tailwind.style(
-            'text-base font-inter-420-20',
-            isOwn ? 'text-white' : 'text-gray-950',
-          )}>
-          {message.content}
-        </Text>
+        <AttachmentList message={message} isOwn={isOwn} />
+        {message.content ? (
+          <Text
+            selectable
+            style={tailwind.style(
+              'text-base font-inter-420-20',
+              isOwn ? 'text-white' : 'text-gray-950',
+            )}>
+            {message.content}
+          </Text>
+        ) : null}
         <Text
           style={tailwind.style(
             'text-xs font-inter-420-20 self-end',

@@ -54,5 +54,8 @@ export const selectInternalChatIsLoadingChannels = (state: RootState) =>
 export const selectInternalChatIsUnavailable = (state: RootState) =>
   state.internalChat.uiFlags.isUnavailable;
 
+export const selectUploadProgress = (state: RootState, channelId: number) =>
+  state.internalChat.uploadProgress[channelId] ?? null;
+
 export const selectNudgeAvailableAt = (state: RootState, channelId: number) =>
   state.internalChat.nudgeAvailableAt[channelId] ?? 0;

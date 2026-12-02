@@ -1,12 +1,8 @@
 import { useTailwind } from '@/theme/useTailwind';
 import React, { useEffect, useState } from 'react';
 import { Alert, PermissionsAndroid, Pressable } from 'react-native';
-import AudioRecorderPlayer, {
-  RecordBackType,
-  AVEncodingOption,
-} from 'react-native-audio-recorder-player';
+import AudioRecorderPlayer, { RecordBackType } from 'react-native-audio-recorder-player';
 import Animated, { SlideInDown, SlideOutDown } from 'react-native-reanimated';
-import { isUndefined } from 'lodash';
 import * as Sentry from '@sentry/react-native';
 import ReactNativeBlobUtil from 'react-native-blob-util';
 
@@ -15,6 +11,7 @@ import { useChatWindowContext, useContainerWidth } from '@/context';
 import { SendIcon, Trash } from '@/svg-icons';
 import { Icon } from '@/components-next';
 import { PauseIcon, PlayIcon } from '../message-components';
+import { formatRecordingTime, VOICE_RECORDING_OPTIONS } from './recordingOptions';
 import { useAppDispatch, useAppSelector } from '@/hooks';
 import {
   addNewCachePath,
@@ -29,34 +26,6 @@ const ARPlayer = new AudioRecorderPlayer();
  * ! Handling Audio Server Side
  * https://github.com/jsierles/react-native-audio/issues/107
  */
-
-/**
- * The function `millisecondsToTimeString` converts a given number of milliseconds into a formatted
- * time string in the format "mm:ss".
- * @param {number} milliseconds - The `milliseconds` parameter is a number representing the duration in
- * milliseconds that you want to convert to a time string.
- * @returns The function `millisecondsToTimeString` returns a string in the format "mm:ss", where "mm"
- * represents the minutes and "ss" represents the seconds.
- */
-const millisecondsToTimeString = (milliseconds: number | undefined) => {
-  // Check if the input is not a valid number or is negative
-  if ((milliseconds && isNaN(milliseconds)) || isUndefined(milliseconds)) {
-    return '00:00';
-  }
-
-  // Convert milliseconds to seconds
-  const totalSeconds = Math.floor(milliseconds / 1000);
-
-  // Calculate the minutes and seconds
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-
-  // Create the time string with leading zeros
-  const minutesString = String(minutes).padStart(2, '0');
-  const secondsString = String(seconds).padStart(2, '0');
-
-  return `${minutesString}:${secondsString}`;
-};
 
 export const AudioRecorder = ({
   onRecordingComplete,
@@ -99,17 +68,7 @@ export const AudioRecorder = ({
       const dirs = ReactNativeBlobUtil.fs.dirs;
       const path = `${dirs.CacheDir}/audio-${localRecordedAudioCacheFilePaths.length}.aac`;
 
-      ARPlayer.startRecorder(path, {
-        AVFormatIDKeyIOS: AVEncodingOption.aac,
-        AVNumberOfChannelsKeyIOS: 2,
-        AVSampleRateKeyIOS: 44100,
-        AudioSourceAndroid: 1, // MIC
-        OutputFormatAndroid: 6, // AAC_ADTS
-        AudioEncoderAndroid: 3, // AAC
-        AudioSamplingRateAndroid: 16000,
-        AudioEncodingBitRateAndroid: 128000,
-        AudioChannelsAndroid: 2,
-      })
+      ARPlayer.startRecorder(path, VOICE_RECORDING_OPTIONS)
         .then((value: string) => {
           if (value) {
             setIsAudioRecording(true);
@@ -216,7 +175,7 @@ export const AudioRecorder = ({
           style={tailwind.style(
             'text-xs leading-[14px] font-inter-420-20 tracking-[0.32px] text-whiteA-A12',
           )}>
-          {millisecondsToTimeString(recorderData?.currentPosition)}
+          {formatRecordingTime(recorderData?.currentPosition)}
         </Animated.Text>
       </Animated.View>
       <Pressable

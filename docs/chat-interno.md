@@ -71,7 +71,8 @@ Tudo em arquivos novos, com poucos pontos de contato nos arquivos centrais.
 
 Do app (fora do primeiro corte):
 
-- Anexos, tela de auditoria, presença ("online") e "digitando", e-mail: fora do escopo combinado.
+- Tela de auditoria, presença ("online") e "digitando", e-mail: fora do escopo combinado. Anexos, voz e o
+  "Compartilhar" do Android estão em `docs/anexos-e-compartilhar.md`.
 - Escolher @menção ao escrever (a API aceita `mentioned_user_ids`; o app ainda não oferece o seletor, mas
   mostra e alerta mensagens que mencionam o usuário).
 - Vincular o pedido de ajuda a uma conversa de cliente (`conversation_id`, o `display_id`): a API aceita; falta o

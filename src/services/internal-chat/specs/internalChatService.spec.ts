@@ -62,6 +62,34 @@ describe('InternalChatService', () => {
     expect(api.post).toHaveBeenCalledWith('internal_chat/channels', { kind: 'direct', user_id: 9 });
   });
 
+  it('sends files as multipart, with the progress of the upload', async () => {
+    const append = jest.spyOn(FormData.prototype, 'append');
+    api.post.mockImplementation(async (_url, _data, config) => {
+      config.onUploadProgress({ loaded: 50, total: 200 });
+      return { data: wireMessage };
+    });
+    const onProgress = jest.fn();
+    const file = { uri: 'file:///cache/a.pdf', name: 'a.pdf', type: 'application/pdf', size: 3 };
+    await InternalChatService.sendMessage(
+      3,
+      { content: 'segue', urgent: true, files: [file] },
+      { onProgress },
+    );
+    const [url, form, config] = api.post.mock.calls[0];
+    expect(url).toBe('internal_chat/channels/3/messages');
+    expect(form).toBeInstanceOf(FormData);
+    expect(config.headers).toEqual({ 'Content-Type': 'multipart/form-data' });
+    expect(append).toHaveBeenCalledWith('content', 'segue');
+    expect(append).toHaveBeenCalledWith('urgent', 'true');
+    expect(append).toHaveBeenCalledWith('files[]', {
+      uri: file.uri,
+      name: 'a.pdf',
+      type: 'application/pdf',
+    });
+    expect(onProgress).toHaveBeenCalledWith(0.25);
+    append.mockRestore();
+  });
+
   it('marks as read through channels/:id/read', async () => {
     api.post.mockResolvedValue({ data: {} });
     await InternalChatService.markRead(5);

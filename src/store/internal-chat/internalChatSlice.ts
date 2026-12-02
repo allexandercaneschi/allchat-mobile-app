@@ -1,5 +1,10 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
-import { internalChatActions, NOT_AVAILABLE, NUDGE_COOLDOWN_SECONDS } from './internalChatActions';
+import {
+  internalChatActions,
+  NOT_AVAILABLE,
+  NUDGE_COOLDOWN_SECONDS,
+  uploadProgressChanged,
+} from './internalChatActions';
 import type {
   InternalChatChannel,
   InternalChatMessage,
@@ -12,6 +17,7 @@ export const initialState: InternalChatState = {
   hasMoreMessages: {},
   viewingChannelId: null,
   nudgeAvailableAt: {},
+  uploadProgress: {},
   uiFlags: {
     isLoadingChannels: false,
     hasLoadedChannels: false,
@@ -160,7 +166,20 @@ const internalChatSlice = createSlice({
         if (channel) channel.unreadCount = 0;
       })
 
+      .addCase(internalChatActions.sendMessage.pending, (state, action) => {
+        const { channelId, files } = action.meta.arg;
+        if (files?.length) state.uploadProgress[channelId] = 0;
+      })
+      .addCase(uploadProgressChanged, (state, action) => {
+        const { channelId, percent } = action.payload;
+        // A late report of an upload that already ended must not bring the bar back.
+        if (channelId in state.uploadProgress) state.uploadProgress[channelId] = percent;
+      })
+      .addCase(internalChatActions.sendMessage.rejected, (state, action) => {
+        delete state.uploadProgress[action.meta.arg.channelId];
+      })
       .addCase(internalChatActions.sendMessage.fulfilled, (state, action) => {
+        delete state.uploadProgress[action.meta.arg.channelId];
         appendMessage(state, action.payload);
         touchChannel(state, action.payload);
       })

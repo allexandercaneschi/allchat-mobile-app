@@ -11,6 +11,7 @@ import {
   getNudgeSecondsLeft,
   getPostingBlockedReason,
   matchesQuery,
+  getMessageText,
 } from '../utils';
 import {
   ANA,
@@ -132,5 +133,28 @@ describe('search filters', () => {
     const agents = [ME, ANA, { id: 3, name: 'Beto' }];
     expect(filterAgents(agents, ME.id, '').map(agent => agent.id)).toEqual([2, 3]);
     expect(filterAgents(agents, ME.id, 'be').map(agent => agent.id)).toEqual([3]);
+  });
+});
+
+describe('getMessageText', () => {
+  const file = (category: 'image' | 'audio' | 'file', id = 1) => ({
+    id,
+    filename: 'nota.pdf',
+    contentType: 'x/y',
+    byteSize: 1,
+    category,
+  });
+  const text = (attachments: ReturnType<typeof file>[], content = '') =>
+    getMessageText(buildMessage({ content, attachments }));
+
+  it('prefers the written text', () => {
+    expect(text([file('image')], 'veja')).toBe('veja');
+  });
+
+  it('names what a message without text carries', () => {
+    expect(text([file('image')])).toContain('📷');
+    expect(text([file('audio')])).toContain('🎤');
+    expect(text([file('file')])).toBe('📎 nota.pdf');
+    expect(text([file('file'), file('image', 2)])).toContain('📎');
   });
 });

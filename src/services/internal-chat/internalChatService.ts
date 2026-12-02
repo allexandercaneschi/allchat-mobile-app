@@ -12,8 +12,15 @@ import type {
   InternalChatUser,
   SendHelpRequestPayload,
 } from '@/store/internal-chat/internalChatTypes';
+import type { LocalFile } from '@/utils/localFiles';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
+
+type SendMessageOptions = {
+  // Fraction (0-1) of the files already uploaded.
+  onProgress?: (fraction: number) => void;
+  signal?: AbortSignal;
+};
 
 // Account-scoped paths: APIService prefixes them with `api/v1/accounts/:id/`.
 const BASE = 'internal_chat';
@@ -60,11 +67,29 @@ export class InternalChatService {
 
   static async sendMessage(
     channelId: number,
-    payload: { content: string; urgent?: boolean },
+    payload: { content: string; urgent?: boolean; files?: LocalFile[] },
+    options: SendMessageOptions = {},
   ): Promise<InternalChatMessage> {
-    const { data } = await apiService.post<any>(`${BASE}/channels/${channelId}/messages`, {
-      content: payload.content,
-      urgent: payload.urgent === true,
+    const url = `${BASE}/channels/${channelId}/messages`;
+    const urgent = payload.urgent === true;
+    if (!payload.files?.length) {
+      const { data } = await apiService.post<any>(url, { content: payload.content, urgent });
+      return transformInternalChatMessage(data);
+    }
+
+    const form = new FormData();
+    form.append('content', payload.content);
+    form.append('urgent', String(urgent));
+    // React Native reads each file from its `uri` while sending, without loading it into memory.
+    payload.files.forEach(({ uri, name, type }) =>
+      form.append('files[]', { uri, name, type } as unknown as Blob),
+    );
+    const { data } = await apiService.post<any>(url, form, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      signal: options.signal,
+      onUploadProgress: event => {
+        if (event.total) options.onProgress?.(Math.min(1, event.loaded / event.total));
+      },
     });
     return transformInternalChatMessage(data);
   }
