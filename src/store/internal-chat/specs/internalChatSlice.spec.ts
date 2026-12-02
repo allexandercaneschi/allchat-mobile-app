@@ -6,11 +6,16 @@ import reducer, {
   resetInternalChat,
   setViewingChannel,
 } from '../internalChatSlice';
-import { internalChatActions, NUDGE_COOLDOWN_SECONDS } from '../internalChatActions';
+import {
+  internalChatActions,
+  NUDGE_COOLDOWN_SECONDS,
+  uploadProgressChanged,
+} from '../internalChatActions';
 import {
   selectInternalChatChannelList,
   selectInternalChatMessages,
   selectInternalChatUnreadTotal,
+  selectUploadProgress,
 } from '../internalChatSelectors';
 import type { RootState } from '@/store';
 import type { InternalChatState } from '../internalChatTypes';
@@ -221,6 +226,29 @@ describe('internalChatSlice', () => {
       expect(selectInternalChatChannelList(root).map(channel => channel.id)).toEqual([2, 3, 1]);
       expect(selectInternalChatUnreadTotal(root)).toBe(3);
       expect(selectInternalChatMessages(root, 1)).toEqual([]);
+    });
+  });
+
+  describe('upload progress', () => {
+    const files = [{ uri: 'file:///a', name: 'a', type: 'text/plain', size: 1 }];
+    const arg = { channelId: 100, content: '', files };
+
+    it('follows the upload and goes away when it ends', () => {
+      let state = reducer(initialState, internalChatActions.sendMessage.pending('r', arg));
+      state = reducer(state, uploadProgressChanged({ channelId: 100, percent: 60 }));
+      expect(selectUploadProgress(asRoot(state), 100)).toBe(60);
+      state = reducer(state, internalChatActions.sendMessage.fulfilled(buildMessage(), 'r', arg));
+      expect(selectUploadProgress(asRoot(state), 100)).toBeNull();
+      state = reducer(state, uploadProgressChanged({ channelId: 100, percent: 100 }));
+      expect(selectUploadProgress(asRoot(state), 100)).toBeNull();
+    });
+
+    it('has no bar for a message with text only', () => {
+      const state = reducer(
+        initialState,
+        internalChatActions.sendMessage.pending('r', { channelId: 100, content: 'oi' }),
+      );
+      expect(selectUploadProgress(asRoot(state), 100)).toBeNull();
     });
   });
 });

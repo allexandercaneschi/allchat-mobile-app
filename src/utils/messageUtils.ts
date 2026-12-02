@@ -13,12 +13,19 @@ export const getUuid = () =>
     return v.toString(16);
   });
 
+export const getPayloadFiles = (data: Pick<SendMessagePayload, 'file' | 'files'>) => {
+  if (data.files?.length) return data.files;
+  return data.file ? [data.file] : [];
+};
+
 export const createPendingMessage = (data: SendMessagePayload): PendingMessage => {
   const timestamp = Math.floor(new Date().getTime() / 1000);
   const tempMessageId = getUuid();
 
-  const { message, file, sender } = data;
-  const tempAttachments = [{ id: tempMessageId }];
+  const { message, sender } = data;
+  const tempAttachments = getPayloadFiles(data).map((_, index) => ({
+    id: index ? `${tempMessageId}-${index}` : tempMessageId,
+  }));
   const pendingMessage = {
     ...data,
     content: message || null,
@@ -27,7 +34,7 @@ export const createPendingMessage = (data: SendMessagePayload): PendingMessage =
     status: MESSAGE_STATUS.PROGRESS,
     createdAt: timestamp,
     messageType: MESSAGE_TYPES.OUTGOING,
-    attachments: file ? tempAttachments : null,
+    attachments: tempAttachments.length ? tempAttachments : null,
     // The sender in the payload has no type, so the message cannot be attributed to the current
     // user once it leaves the progress state. Stamp it here so a failed message stays on the right.
     senderId: sender?.id,
@@ -72,7 +79,6 @@ export const buildCreatePayload = (data: PendingMessage): MessageBuilderPayload 
   let payload;
   const {
     message,
-    file,
     private: isPrivate,
     echoId,
     ccEmails,
@@ -81,18 +87,21 @@ export const buildCreatePayload = (data: PendingMessage): MessageBuilderPayload 
     templateParams,
     toEmails,
   } = data;
-  if (file) {
+  const files = getPayloadFiles(data);
+  if (files.length) {
     payload = new FormData();
     if (message) {
       payload.append('content', message);
     }
-    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-    // @ts-expect-error
-    payload.append('attachments[]', {
-      uri: file.uri,
-      name: file.fileName,
-      type: file.type,
-    });
+    for (const file of files) {
+      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+      // @ts-expect-error
+      payload.append('attachments[]', {
+        uri: file.uri,
+        name: file.fileName,
+        type: file.type,
+      });
+    }
     payload.append('private', isPrivate.toString());
     payload.append('echo_id', echoId);
     payload.append('cc_emails', ccEmails || '');

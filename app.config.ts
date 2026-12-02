@@ -127,6 +127,18 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         },
       ],
       'expo-web-browser',
+      // "Share" menu of Android: ALLChat receives any kind of file, one or several, and text.
+      // The patch in patches/ makes .txt files arrive as files.
+      [
+        'expo-sharing',
+        {
+          android: {
+            enabled: true,
+            singleShareMimeTypes: ['*/*'],
+            multipleShareMimeTypes: ['*/*'],
+          },
+        },
+      ],
       'expo-local-authentication',
       '@react-native-community/datetimepicker',
       '@react-native-firebase/app',

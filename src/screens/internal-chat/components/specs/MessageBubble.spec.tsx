@@ -11,6 +11,8 @@ import type { InternalChatMessage } from '@/store/internal-chat/internalChatType
 
 jest.mock('@/theme/appearance', () => ({ useAppAppearance: () => 'light' }));
 jest.mock('@/i18n', () => ({ t: (key: string) => key }));
+// Files have their own spec; here only where they go matters.
+jest.mock('../AttachmentList', () => ({ AttachmentList: 'AttachmentList' }));
 
 const helpRequest = (overrides: Partial<InternalChatMessage> = {}) =>
   buildMessage({ id: 5, kind: 'help_request', content: 'preciso de ajuda', ...overrides });
@@ -83,5 +85,21 @@ describe('MessageBubble', () => {
     const { tree } = render(buildMessage({ id: 9, kind: 'nudge', content: '' }), ME.id);
     expect(tree.root.findAllByProps({ testID: 'nudge-9' }).length).toBeGreaterThan(0);
     expect(tree.root.findAllByProps({ testID: 'message-9' })).toHaveLength(0);
+  });
+
+  it('shows the files of a message and no empty text under them', () => {
+    const attachments = [
+      {
+        id: 1,
+        filename: 'a.jpg',
+        contentType: 'image/jpeg',
+        byteSize: 1,
+        category: 'image' as const,
+      },
+    ];
+    const { tree } = render(buildMessage({ id: 12, content: '', attachments }), ME.id);
+    const list = tree.root.findByType('AttachmentList' as unknown as React.ElementType);
+    expect(list.props.message.attachments).toEqual(attachments);
+    expect(tree.root.findAllByProps({ selectable: true })).toHaveLength(0);
   });
 });

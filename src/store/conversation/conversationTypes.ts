@@ -113,9 +113,12 @@ export interface SendMessagePayload {
   conversationId: number;
   message: string;
   private: boolean;
+  // Several attachments in one message. `file` is the single attachment form.
+  files?: AttachmentFile[];
   sender: {
     id: number;
     thumbnail?: string;
+    name?: string;
   };
   file?: AttachmentFile;
   contentAttributes?: {

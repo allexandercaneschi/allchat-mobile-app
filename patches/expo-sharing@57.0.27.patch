@@ -1,0 +1,93 @@
+diff --git a/android/src/main/java/expo/modules/sharing/SharingModule.kt b/android/src/main/java/expo/modules/sharing/SharingModule.kt
+index 471b34050e7e6859cd2432b3d4cc4f21bc8fb8da..49c33ab8b1fde042bb380e5d0ab1570d792bd9ff 100644
+--- a/android/src/main/java/expo/modules/sharing/SharingModule.kt
++++ b/android/src/main/java/expo/modules/sharing/SharingModule.kt
+@@ -74,8 +74,9 @@ class SharingModule : Module() {
+     }
+ 
+     Function("clearSharedPayloads") {
++      // The copies stay: the app is still going to upload them. Old ones are removed on the next
++      // share (ShareIntoFileStore.removeStaleFiles).
+       SharingSingleton.intent = null
+-      ShareIntoFileStore(context.cacheDir).removeAll()
+     }
+ 
+     OnActivityResult { _, (requestCode) ->
+diff --git a/android/src/main/java/expo/modules/sharing/SharingReactActivityLifecycleListener.kt b/android/src/main/java/expo/modules/sharing/SharingReactActivityLifecycleListener.kt
+index 905790a6bd0cd3325ddaab7189fcf333157c1921..6e2504f21933909aeb9e10a2d9c2654c29835769 100644
+--- a/android/src/main/java/expo/modules/sharing/SharingReactActivityLifecycleListener.kt
++++ b/android/src/main/java/expo/modules/sharing/SharingReactActivityLifecycleListener.kt
+@@ -19,7 +19,10 @@ class SharingReactActivityLifecycleListener(activityContext: Context) :
+   }
+ 
+   override fun onCreate(activity: Activity?, misavedInstanceState: Bundle?) {
+-    if (activity?.intent != null && isShareIntent(activity.intent)) {
++    // Reopening the app from the recent apps list hands over the old intent again: not a new share.
++    if (activity?.intent != null && isShareIntent(activity.intent) &&
++      activity.intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0
++    ) {
+       SharingSingleton.intent = Intent(activity.intent)
+ 
+       getShareIntentUri(activity)?.let { uri ->
+diff --git a/android/src/main/java/expo/modules/sharing/SharingRecords.kt b/android/src/main/java/expo/modules/sharing/SharingRecords.kt
+index 0b87b53f632e82f9b4c09c066d5a67e4ab2525a4..033ba4eebbdcb4464082ec6b39d0e0923a94cf0a 100644
+--- a/android/src/main/java/expo/modules/sharing/SharingRecords.kt
++++ b/android/src/main/java/expo/modules/sharing/SharingRecords.kt
+@@ -14,6 +14,12 @@ enum class ShareType(val value: String) : Enumerable {
+   File("file");
+ 
+   companion object {
++    // Type of something that came as a file: never "text", which means the value is the text.
++    fun fromStreamMimeType(mimeType: String): ShareType {
++      val type = fromMimeType(mimeType)
++      return if (type == Text) File else type
++    }
++
+     fun fromMimeType(mimeType: String): ShareType {
+       return when {
+         mimeType.startsWith("image/") -> Image
+diff --git a/android/src/main/java/expo/modules/sharing/dataParsers/ResolvingShareIntentDataParser.kt b/android/src/main/java/expo/modules/sharing/dataParsers/ResolvingShareIntentDataParser.kt
+index ec43c247105dae57e78737c1b715b05198321857..85f925ebe8aa55252e6b992be21eebf74f641b35 100644
+--- a/android/src/main/java/expo/modules/sharing/dataParsers/ResolvingShareIntentDataParser.kt
++++ b/android/src/main/java/expo/modules/sharing/dataParsers/ResolvingShareIntentDataParser.kt
+@@ -25,7 +25,7 @@ class ResolvingShareIntentDataParser {
+     }
+ 
+     private fun handleSendAction(context: Context, intent: Intent, type: String): List<ResolvedSharePayload> {
+-      return if (type == "text/plain") {
++      return if (type == "text/plain" && !intent.hasExtra(Intent.EXTRA_STREAM)) {
+         extractTextPayload(intent)
+       } else {
+         val uri = intent.getParcelableExtraCompat<Uri>(Intent.EXTRA_STREAM)
+@@ -59,7 +59,7 @@ class ResolvingShareIntentDataParser {
+       val fileName = safeShareFileName(getFileName(contentResolver, uri).orEmpty(), "unknown")
+       val fileSize = getFileSize(contentResolver, uri)
+       val specificMimeType = contentResolver.getType(uri) ?: mimeType
+-      val type = ShareType.fromMimeType(specificMimeType)
++      val type = ShareType.fromStreamMimeType(specificMimeType)
+ 
+       // Copy to cache dir to ensure access
+       val file = ShareIntoFileStore(context.cacheDir).newDestination(fileName)
+diff --git a/android/src/main/java/expo/modules/sharing/dataParsers/SimpleShareIntentDataParser.kt b/android/src/main/java/expo/modules/sharing/dataParsers/SimpleShareIntentDataParser.kt
+index 8dd50e8f04022d183884a57e4d61a7e1711b9e49..0b29ad601af53ea75e55ff8dc434f67c23cc290a 100644
+--- a/android/src/main/java/expo/modules/sharing/dataParsers/SimpleShareIntentDataParser.kt
++++ b/android/src/main/java/expo/modules/sharing/dataParsers/SimpleShareIntentDataParser.kt
+@@ -17,7 +17,8 @@ internal class SimpleShareIntentDataParser {
+     }
+ 
+     private fun handleSendAction(context: Context, intent: Intent, type: String): List<SharePayload> {
+-      return if (type == "text/plain") {
++      // A .txt file also comes as text/plain: what tells it apart from shared text is the stream.
++      return if (type == "text/plain" && !intent.hasExtra(Intent.EXTRA_STREAM)) {
+         val text = intent.getStringExtra(Intent.EXTRA_TEXT) ?: return emptyList()
+         val isUrl = android.util.Patterns.WEB_URL.matcher(text).matches()
+ 
+@@ -43,7 +44,7 @@ internal class SimpleShareIntentDataParser {
+       val specificType = context.contentResolver.getType(uri) ?: defaultType
+       return SharePayload().apply {
+         value = uri.toString()
+-        shareType = ShareType.fromMimeType(specificType)
++        shareType = ShareType.fromStreamMimeType(specificType)
+         mimeType = specificType
+       }
+     }

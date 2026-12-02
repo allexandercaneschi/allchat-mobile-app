@@ -28,6 +28,19 @@ export const getPostingBlockedReason = (channel: InternalChatChannel): string | 
     : i18n.t('INTERNAL_CHAT.CONVERSATION.CANNOT_POST_ADMINS_ONLY');
 };
 
+// Text of a message where only one line fits: its content or, without it, what it carries.
+export const getMessageText = (message: InternalChatMessage): string => {
+  const attachments = message.attachments ?? [];
+  if (message.content || !attachments.length) return message.content ?? '';
+  if (attachments.length > 1) {
+    return `📎 ${i18n.t('INTERNAL_CHAT.ATTACHMENTS.FILES', { total: attachments.length })}`;
+  }
+  const [{ category, filename }] = attachments;
+  if (category === 'image') return `📷 ${i18n.t('INTERNAL_CHAT.ATTACHMENTS.PHOTO')}`;
+  if (category === 'audio') return `🎤 ${i18n.t('INTERNAL_CHAT.ATTACHMENTS.AUDIO')}`;
+  return `📎 ${filename}`;
+};
+
 // One-line preview of the last message, for the list.
 export const getMessagePreview = (message: InternalChatMessage, userId?: number): string => {
   const isOwn = message.sender?.id === userId;
@@ -38,7 +51,7 @@ export const getMessagePreview = (message: InternalChatMessage, userId?: number)
       : i18n.t('INTERNAL_CHAT.CONVERSATION.NUDGE_RECEIVED', { name });
   }
   const prefix = isOwn ? `${i18n.t('INTERNAL_CHAT.YOU')}: ` : '';
-  return `${prefix}${message.content}`;
+  return `${prefix}${getMessageText(message)}`;
 };
 
 export const formatMessageTime = (timestamp: number): string =>

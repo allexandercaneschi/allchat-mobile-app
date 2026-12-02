@@ -24,7 +24,13 @@ import { ChannelListItem } from './components/ChannelListItem';
 import { PillButton, ScreenHeader } from './components/ScreenHeader';
 import { SearchField } from './components/SearchField';
 import type { InternalChatRootParamList } from './types';
-import { filterChannels, formatChannelTime, getChannelTitle, MIN_SEARCH_LENGTH } from './utils';
+import {
+  filterChannels,
+  formatChannelTime,
+  getChannelTitle,
+  MIN_SEARCH_LENGTH,
+  getMessageText,
+} from './utils';
 
 type Navigation = NativeStackNavigationProp<InternalChatRootParamList>;
 
@@ -140,7 +146,7 @@ const InternalChatListScreen = () => {
             </Text>
           </View>
           <Text numberOfLines={2} style={tailwind.style('text-sm font-inter-420-20 text-gray-700')}>
-            {item.message.sender?.name}: {item.message.content}
+            {item.message.sender?.name}: {getMessageText(item.message)}
           </Text>
         </Pressable>
       );

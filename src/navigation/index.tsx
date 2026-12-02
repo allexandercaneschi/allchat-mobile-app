@@ -33,6 +33,7 @@ import {
   parseInternalChatPath,
 } from '@/screens/internal-chat/internalChatLinking';
 import { isNewConversationPath } from './widgetDeepLink';
+import { isShareLink } from '@/screens/share-target/shareLink';
 import { refreshUnreadWidget } from '@/widget/refreshUnreadWidget';
 
 setBackgroundMessageHandler(getMessaging(), async remoteMessage => {
@@ -125,7 +126,8 @@ export const AppNavigationContainer = () => {
       const url = await Linking.getInitialURL();
 
       if (url != null) {
-        return url;
+        // Opened by "Share": start as usual, ShareReceiver shows what was shared.
+        return isShareLink(url) ? undefined : url;
       }
 
       // getInitialNotification: When the application is opened from a quit state.
@@ -149,7 +151,8 @@ export const AppNavigationContainer = () => {
     // subscribe: App backgrounded, receives deep link - handles push notifications
     subscribe(listener: (arg0: string) => void) {
       const onReceiveURL = ({ url }: { url: string }) => {
-        listener(url);
+        // A share must not move the screens below: ShareReceiver opens its own on top.
+        if (!isShareLink(url)) listener(url);
       };
 
       // Listen to incoming links from deep linking

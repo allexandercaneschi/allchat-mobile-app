@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, FlatList, Text, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -19,11 +19,12 @@ import {
   selectInternalChatIsLoadingMessages,
   selectInternalChatMessages,
   selectNudgeAvailableAt,
+  selectUploadProgress,
 } from '@/store/internal-chat/internalChatSelectors';
 import type { InternalChatMessage } from '@/store/internal-chat/internalChatTypes';
 import { showToast } from '@/utils/toastUtils';
 import { MessageBubble } from './components/MessageBubble';
-import { MessageComposer } from './components/MessageComposer';
+import { MessageComposer, type ComposerDraft } from './components/MessageComposer';
 import { PillButton, ScreenHeader } from './components/ScreenHeader';
 import type { InternalChatRootParamList } from './types';
 import {
@@ -53,7 +54,7 @@ const useNudgeSecondsLeft = (availableAt: number) => {
 };
 
 const InternalChatConversationScreen = ({ route }: Props) => {
-  const { channelId } = route.params;
+  const { channelId, shared } = route.params;
   const tailwind = useTailwind();
   const navigation = useNavigation<Navigation>();
   const dispatch = useAppDispatch();
@@ -105,17 +106,36 @@ const InternalChatConversationScreen = ({ route }: Props) => {
     dispatch(internalChatActions.fetchMessages({ channelId, beforeId: messages[0].id }));
   }, [channelId, dispatch, hasMore, isLoadingMessages, messages]);
 
+  const uploadProgress = useAppSelector(state => selectUploadProgress(state, channelId));
+  // Stops the message being sent. Leaving the screen does not: the upload goes on.
+  const abortSend = useRef<(() => void) | null>(null);
+
   const handleSend = useCallback(
-    async (content: string, urgent: boolean) => {
+    async (draft: ComposerDraft) => {
+      const request = dispatch(internalChatActions.sendMessage({ channelId, ...draft }));
+      abortSend.current = () => request.abort();
       try {
-        await dispatch(internalChatActions.sendMessage({ channelId, content, urgent })).unwrap();
+        await request.unwrap();
         return true;
-      } catch {
-        showToast({ message: i18n.t('INTERNAL_CHAT.CONVERSATION.SEND_FAILED') });
+      } catch (error) {
+        // Cancelling is not a failure.
+        if ((error as { name?: string })?.name !== 'AbortError') {
+          showToast({ message: i18n.t('INTERNAL_CHAT.CONVERSATION.SEND_FAILED') });
+        }
         return false;
+      } finally {
+        abortSend.current = null;
       }
     },
     [channelId, dispatch],
+  );
+
+  const handleCancelUpload = useCallback(() => abortSend.current?.(), []);
+
+  // Taken out of the route, so that coming back to the screen does not add it again.
+  const handleSharedTaken = useCallback(
+    () => navigation.setParams({ shared: undefined }),
+    [navigation],
   );
 
   const handleNudge = useCallback(async () => {
@@ -273,6 +293,10 @@ const InternalChatConversationScreen = ({ route }: Props) => {
         <MessageComposer
           blockedReason={getPostingBlockedReason(channel)}
           allowUrgent={isDirect}
+          uploadProgress={uploadProgress}
+          onCancelUpload={handleCancelUpload}
+          incoming={shared}
+          onIncomingTaken={handleSharedTaken}
           onSend={handleSend}
         />
       </KeyboardAvoidingView>

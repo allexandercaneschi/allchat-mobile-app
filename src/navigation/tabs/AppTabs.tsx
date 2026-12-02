@@ -19,6 +19,9 @@ import NewConversationScreen from '@/screens/new-conversation/NewConversationScr
 import ResolveAttributesScreen from '@/screens/resolve-attributes/ResolveAttributesScreen';
 import type { ResolveAttributesParams } from '@/screens/resolve-attributes/useRequiredAttributes';
 
+import ShareTargetScreen from '@/screens/share-target/ShareTargetScreen';
+import { ShareReceiver } from '@/screens/share-target/ShareReceiver';
+
 import { SideColumnDivider } from './SideColumnDivider';
 import { LayoutChangeCover } from './LayoutChangeCover';
 import { GlassToastHost } from '@/components-next/toast';
@@ -45,6 +48,8 @@ export type TabParamList = {
 
 export type TabBarExcludedScreenParamList = {
   Tab: undefined;
+  /** Something shared by another app; `receivedAt` changes at each new share. */
+  ShareTarget: { receivedAt?: number } | undefined;
   ChatScreen: {
     conversationId: number;
     primaryActorId?: number;
@@ -142,6 +147,11 @@ export const AppTabs = () => {
             component={SearchScreen}
           />
           <Stack.Screen
+            options={sidePageOptions}
+            name="ShareTarget"
+            component={ShareTargetScreen}
+          />
+          <Stack.Screen
             options={{ animation: 'slide_from_right' }}
             name="InternalChatConversation"
             component={InternalChatConversationScreen}
@@ -157,6 +167,7 @@ export const AppTabs = () => {
             component={InternalChatHelpRequestScreen}
           />
         </Stack.Navigator>
+        <ShareReceiver />
         <SideColumnDivider />
         <LayoutChangeCover />
         <GlassToastHost />

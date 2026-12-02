@@ -1,4 +1,4 @@
-import { createAsyncThunk } from '@reduxjs/toolkit';
+import { createAction, createAsyncThunk } from '@reduxjs/toolkit';
 import {
   getRetryAfterSeconds,
   InternalChatService,
@@ -12,6 +12,7 @@ import type {
   InternalChatMessagesPage,
   SendHelpRequestPayload,
 } from './internalChatTypes';
+import type { LocalFile } from '@/utils/localFiles';
 
 // Same value as `InternalChat::NUDGE_COOLDOWN` on the server (60 s). The server is the one that
 // decides; when it answers 429 the `retry_after` it sends wins over this value.
@@ -19,6 +20,11 @@ export const NUDGE_COOLDOWN_SECONDS = 60;
 
 // Payload of `fetchChannels` when the server does not have the internal chat (HTTP 404).
 export const NOT_AVAILABLE = 'not_available';
+
+// Defined here because the slice imports these actions, and not the other way around.
+export const uploadProgressChanged = createAction<{ channelId: number; percent: number }>(
+  'internalChat/uploadProgressChanged',
+);
 
 const errorMessage = (error: unknown) => (error instanceof Error ? error.message : '');
 
@@ -70,16 +76,31 @@ export const internalChatActions = {
     },
   ),
 
+  // `abort()` on the returned promise cancels an upload that is still running.
   sendMessage: createAsyncThunk<
     InternalChatMessage,
-    { channelId: number; content: string; urgent?: boolean }
-  >('internalChat/sendMessage', async ({ channelId, content, urgent }, { rejectWithValue }) => {
-    try {
-      return await InternalChatService.sendMessage(channelId, { content, urgent });
-    } catch (error) {
-      return rejectWithValue(errorMessage(error));
-    }
-  }),
+    { channelId: number; content: string; urgent?: boolean; files?: LocalFile[] }
+  >(
+    'internalChat/sendMessage',
+    async ({ channelId, content, urgent, files }, { rejectWithValue, dispatch, signal }) => {
+      let reported = -1;
+      const onProgress = (fraction: number) => {
+        const percent = Math.floor(fraction * 100);
+        if (percent === reported) return;
+        reported = percent;
+        dispatch(uploadProgressChanged({ channelId, percent }));
+      };
+      try {
+        return await InternalChatService.sendMessage(
+          channelId,
+          { content, urgent, files },
+          { onProgress, signal },
+        );
+      } catch (error) {
+        return rejectWithValue(errorMessage(error));
+      }
+    },
+  ),
 
   // Rejects with `{ retryAfter }` when the server says the nudge is too soon (HTTP 429).
   sendNudge: createAsyncThunk<

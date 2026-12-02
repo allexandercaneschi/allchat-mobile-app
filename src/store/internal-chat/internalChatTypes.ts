@@ -17,11 +17,23 @@ export type InternalChatUser = {
   availabilityStatus?: string;
 };
 
+export type InternalChatAttachmentCategory = 'image' | 'audio' | 'file';
+
+export type InternalChatAttachment = {
+  id: number;
+  filename: string;
+  contentType: string;
+  byteSize: number;
+  category: InternalChatAttachmentCategory;
+};
+
 export type InternalChatMessage = {
   id: number;
   channelId: number;
   kind: InternalChatMessageKind;
   content: string;
+  // Missing on servers without attachments.
+  attachments?: InternalChatAttachment[];
   urgent: boolean;
   mentionedUserIds: number[];
   sender: InternalChatUser | null;
@@ -85,6 +97,8 @@ export type InternalChatState = {
   viewingChannelId: number | null;
   // Timestamp (ms) when the attention nudge can be used again, per channel.
   nudgeAvailableAt: Record<number, number>;
+  // Percentage (0-100) of the files being sent, per channel.
+  uploadProgress: Record<number, number>;
   uiFlags: {
     isLoadingChannels: boolean;
     hasLoadedChannels: boolean;

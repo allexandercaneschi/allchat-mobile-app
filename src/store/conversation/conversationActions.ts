@@ -37,14 +37,13 @@ import type { Message } from '@/types';
 import {
   buildCreatePayload,
   createPendingMessage,
+  getPayloadFiles,
   hasMessageFailedWithExternalError,
 } from '@/utils/messageUtils';
 import { transformMessage } from '@/utils/camelCaseKeys';
 
-const getSendMessageContentType = (file?: SendMessagePayload['file']) => {
-  if (!file) return 'application/json';
-  return 'multipart/form-data';
-};
+const getSendMessageContentType = (data: Pick<SendMessagePayload, 'file' | 'files'>) =>
+  getPayloadFiles(data).length ? 'multipart/form-data' : 'application/json';
 
 export const conversationActions = {
   fetchConversations: createAsyncThunk<ConversationListResponse, ConversationPayload>(
@@ -104,8 +103,7 @@ export const conversationActions = {
           },
         });
         const payload = buildCreatePayload(pendingMessage);
-        const { file } = sendMessagePayload;
-        const contentType = getSendMessageContentType(file);
+        const contentType = getSendMessageContentType(sendMessagePayload);
 
         const response = await ConversationService.sendMessage(conversationId, payload, {
           headers: {
@@ -167,7 +165,7 @@ export const conversationActions = {
           const payload = buildCreatePayload(pendingMessage);
           response = await ConversationService.sendMessage(conversationId, payload, {
             headers: {
-              'Content-Type': getSendMessageContentType(pendingMessage.file),
+              'Content-Type': getSendMessageContentType(pendingMessage),
             },
           });
         }

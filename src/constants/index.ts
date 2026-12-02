@@ -40,6 +40,8 @@ export const AUDIO_FORMATS = {
 };
 
 export const MAXIMUM_FILE_UPLOAD_SIZE = 20;
+// Files the server accepts in a single reply to a customer.
+export const MAXIMUM_REPLY_ATTACHMENTS = 15;
 
 export const CONVERSATION_STATUSES = [
   {
