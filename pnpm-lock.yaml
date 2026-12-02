@@ -29,6 +29,9 @@ patchedDependencies:
   expo-modules-jsi@57.0.3:
     hash: 7270ba96affa35a18b73001168ab2c469241240f6a67e8404b2673781e96e192
     path: patches/expo-modules-jsi@57.0.3.patch
+  expo-sharing@57.0.27:
+    hash: 38a0b67f2882d098d81418cfbaeeacceb35593abf9edf4a6330c692e797b4e1b
+    path: patches/expo-sharing@57.0.27.patch
   react-native-audio-recorder-player@3.6.12:
     hash: e9cc4ab7124deb919a7fef06b1ec66eede1ca660a704682c92f94da602d198d2
     path: patches/react-native-audio-recorder-player@3.6.12.patch
@@ -159,7 +162,7 @@ importers:
         version: 57.0.4(expo@57.0.7)(react@19.2.3)
       expo-sharing:
         specifier: ~57.0.27
-        version: 57.0.27(expo@57.0.7)(react-native@0.86.0(@babel/core@7.27.1)(@react-native/jest-preset@0.86.0(@babel/core@7.27.1)(react@19.2.3))(@react-native/metro-config@0.86.0(@babel/core@7.27.1))(@types/react@19.2.17)(react@19.2.3))(react@19.2.3)(typescript@5.9.3)
+        version: 57.0.27(patch_hash=38a0b67f2882d098d81418cfbaeeacceb35593abf9edf4a6330c692e797b4e1b)(expo@57.0.7)(react-native@0.86.0(@babel/core@7.27.1)(@react-native/jest-preset@0.86.0(@babel/core@7.27.1)(react@19.2.3))(@react-native/metro-config@0.86.0(@babel/core@7.27.1))(@types/react@19.2.17)(react@19.2.3))(react@19.2.3)(typescript@5.9.3)
       expo-splash-screen:
         specifier: ~57.0.4
         version: 57.0.4(expo@57.0.7)(typescript@5.9.3)
@@ -10049,9 +10052,7 @@ snapshots:
       metro-runtime: 0.84.4
     transitivePeerDependencies:
       - '@babel/core'
-      - bufferutil
       - supports-color
-      - utf-8-validate
 
   '@react-native/normalize-color@2.1.0': {}
 
@@ -12369,7 +12370,7 @@ snapshots:
 
   expo-server@57.0.1: {}
 
-  expo-sharing@57.0.27(expo@57.0.7)(react-native@0.86.0(@babel/core@7.27.1)(@react-native/jest-preset@0.86.0(@babel/core@7.27.1)(react@19.2.3))(@react-native/metro-config@0.86.0(@babel/core@7.27.1))(@types/react@19.2.17)(react@19.2.3))(react@19.2.3)(typescript@5.9.3):
+  expo-sharing@57.0.27(patch_hash=38a0b67f2882d098d81418cfbaeeacceb35593abf9edf4a6330c692e797b4e1b)(expo@57.0.7)(react-native@0.86.0(@babel/core@7.27.1)(@react-native/jest-preset@0.86.0(@babel/core@7.27.1)(react@19.2.3))(@react-native/metro-config@0.86.0(@babel/core@7.27.1))(@types/react@19.2.17)(react@19.2.3))(react@19.2.3)(typescript@5.9.3):
     dependencies:
       '@expo/config-plugins': 57.0.13(typescript@5.9.3)
       '@expo/config-types': 57.0.2
